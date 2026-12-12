@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RSA File</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="header">
+    <div>
+      <p class="eyebrow">Keamanan file hibrida</p>
+      <h1>Enkripsi RSA File</h1>
+    </div>
+    <span class="location">{{ location }}</span>
+  </header>
+
+  <main class="container">
+    {% if error %}<div class="alert">{{ error }}</div>{% endif %}
+
+    <nav class="tabs" aria-label="Menu utama">
+      <button type="button" class="tab {% if tab == 'kunci' %}active{% endif %}" data-tab="kunci">Buat kunci</button>
+      <button type="button" class="tab {% if tab == 'enkripsi' %}active{% endif %}" data-tab="enkripsi">Enkripsi</button>
+      <button type="button" class="tab {% if tab == 'dekripsi' %}active{% endif %}" data-tab="dekripsi">Dekripsi</button>
+      <button type="button" class="tab {% if tab == 'riwayat' %}active{% endif %}" data-tab="riwayat">Riwayat</button>
+    </nav>
+
+    <section class="panel {% if tab == 'kunci' %}active{% endif %}" id="kunci">
+      <div class="panel-heading">
+        <span class="step">01</span>
+        <div><h2>Buat pasangan kunci</h2><p>Unduh ZIP berisi kunci publik dan privat.</p></div>
+      </div>
+      <form method="post" action="genkey">
+        <div class="grid">
+          <div class="field"><label for="bits">Ukuran kunci</label><select name="bits" id="bits"><option value="2048">2048 bit</option><option value="3072" selected>3072 bit</option><option value="4096">4096 bit</option></select></div>
+          <div class="field"><label for="password-key">Password kunci privat</label><div class="password-field"><input type="password" name="password" id="password-key" autocomplete="new-password"><button type="button" class="password-toggle" data-target="password-key" aria-label="Tampilkan password">Tampil</button></div></div>
+        </div>
+        <button class="primary" type="submit">Buat dan unduh kunci</button>
+        <p class="status" id="status-kunci"></p>
+      </form>
+    </section>
+
+    <section class="panel {% if tab == 'enkripsi' %}active{% endif %}" id="enkripsi">
+      <div class="panel-heading">
+        <span class="step">02</span>
+        <div><h2>Enkripsi file</h2><p>Dokumen, PDF, gambar, video, audio, arsip, atau jenis lainnya hingga 10 MB.</p></div>
+      </div>
+      <form method="post" action="encrypt" enctype="multipart/form-data">
+        <div class="field"><label for="source-file">File sumber</label><input type="file" name="file" id="source-file" data-max="10485760" required></div>
+        <div class="field"><label for="public-key">Kunci publik (.pem)</label><input type="file" name="pub" id="public-key" accept=".pem" required></div>
+        <button class="primary" type="submit">Enkripsi dan unduh</button>
+        <p class="status" id="status-enkripsi"></p>
+      </form>
+    </section>
+
+    <section class="panel {% if tab == 'dekripsi' %}active{% endif %}" id="dekripsi">
+      <div class="panel-heading">
+        <span class="step">03</span>
+        <div><h2>Dekripsi file</h2><p>Gunakan kunci privat yang dipasangkan dengan kunci publik saat enkripsi.</p></div>
+      </div>
+      <form method="post" action="decrypt" enctype="multipart/form-data">
+        <div class="field"><label for="encrypted-file">File terenkripsi (.rsaenc)</label><input type="file" name="enc" id="encrypted-file" accept=".rsaenc" required></div>
+        <div class="field"><label for="private-key">Kunci privat (.pem)</label><input type="file" name="priv" id="private-key" accept=".pem" required></div>
+        <div class="field"><label for="password-private">Password kunci privat</label><div class="password-field"><input type="password" name="password" id="password-private" autocomplete="off"><button type="button" class="password-toggle" data-target="password-private" aria-label="Tampilkan password">Tampil</button></div></div>
+        <button class="primary" type="submit">Dekripsi dan unduh</button>
+        <p class="status" id="status-dekripsi"></p>
+      </form>
+    </section>
+
+    <section class="panel {% if tab == 'riwayat' %}active{% endif %}" id="riwayat">
+      <div class="panel-heading">
+        <span class="step">04</span>
+        <div><h2>Riwayat</h2><p>Tersimpan hanya di browser dan dapat dihapus kapan saja.</p></div>
+      </div>
+      <div id="history-list"></div>
+    </section>
+  </main>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
