@@ -47,6 +47,128 @@ function renderHistory() {
   document.getElementById("clear-history").addEventListener("click", () => {
     localStorage.removeItem("rsa_file_history");
     renderHistory();
+
+let lastBatchData = null;
+
+function formatShortBytes(bytes) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(2)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
+}
+
+const batchForm = document.getElementById("batch-form");
+if (batchForm) {
+  batchForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const filesInput = document.getElementById("batch-files");
+    const status = document.getElementById("status-batch");
+    const resultBox = document.getElementById("batch-result");
+    const button = batchForm.querySelector(".primary");
+
+    if (!filesInput.files.length) {
+      status.className = "status err";
+      status.textContent = "Pilih minimal 1 file untuk diuji.";
+      return;
+    }
+
+    for (const file of filesInput.files) {
+      if (file.size > 10 * 1024 * 1024) {
+        status.className = "status err";
+        status.textContent = `File "${file.name}" melebihi batas maksimum 10 MB per file.`;
+        return;
+      }
+    }
+
+    const started = Date.now();
+    const timer = setInterval(() => {
+      status.className = "status busy";
+      status.textContent = `Mengenkripsi ${filesInput.files.length} file... ${((Date.now() - started) / 1000).toFixed(1)} detik`;
+    }, 100);
+
+    button.disabled = true;
+    resultBox.hidden = true;
+    status.className = "status busy";
+    status.textContent = `Mengenkripsi ${filesInput.files.length} file... 0.0 detik`;
+
+    try {
+      const response = await fetch(batchForm.action, {
+        method: "POST",
+        body: new FormData(batchForm),
+      });
+      const payload = await response.json();
+      if (!response.ok) {
+        throw new Error(payload.error || "Gagal memproses batch.");
+      }
+
+      lastBatchData = payload;
+      const tbody = document.getElementById("batch-tbody");
+      const tfoot = document.getElementById("batch-tfoot");
+
+      tbody.innerHTML = payload.results
+        .map(
+          (row, idx) => `<tr>
+            <td>${idx + 1}</td>
+            <td><code>${escapeHtml(row.name)}</code></td>
+            <td>${escapeHtml(row.ext)}</td>
+            <td>${formatShortBytes(row.input_bytes)}</td>
+            <td>${formatShortBytes(row.output_bytes)}</td>
+            <td>+${row.overhead_bytes} B (${row.overhead_pct}%)</td>
+            <td>${row.time_ms}</td>
+            <td>${row.throughput_mbps} MB/s</td>
+          </tr>`
+        )
+        .join("");
+
+      const s = payload.summary;
+      tfoot.innerHTML = `<tr>
+        <th colspan="3">Total (${s.count} file)</th>
+        <th>${formatShortBytes(s.total_input_bytes)}</th>
+        <th>${formatShortBytes(s.total_output_bytes)}</th>
+        <th>+${s.total_output_bytes - s.total_input_bytes} B</th>
+        <th>${s.total_time_ms}</th>
+        <th>${s.avg_throughput_mbps} MB/s</th>
+      </tr>`;
+
+      document.getElementById("batch-download-zip").href = `/download-batch/${payload.batch_id}`;
+      resultBox.hidden = false;
+      status.className = "status ok";
+      status.textContent = `Selesai mengenkripsi ${s.count} file dalam ${s.total_time_ms} ms.`;
+      addHistory("Enkripsi Batch", `${s.count} file (.zip)`, s.total_input_bytes, s.total_output_bytes);
+    } catch (error) {
+      status.className = "status err";
+      status.textContent = error.message || "Terjadi kesalahan saat uji batch.";
+    } finally {
+      clearInterval(timer);
+      button.disabled = false;
+    }
+  });
+
+  document.getElementById("batch-export-csv").addEventListener("click", () => {
+    if (!lastBatchData) return;
+    const header = ["No", "Nama File", "Tipe", "Ukuran Asli (Byte)", "Ukuran Terenkripsi (Byte)", "Overhead (Byte)", "Overhead (%)", "Waktu (ms)", "Kecepatan (MB/s)"];
+    const rows = lastBatchData.results.map((r, i) => [
+      i + 1,
+      `"${r.name.replace(/"/g, '""')}"`,
+      `"${r.ext}"`,
+      r.input_bytes,
+      r.output_bytes,
+      r.overhead_bytes,
+      r.overhead_pct,
+      r.time_ms,
+      r.throughput_mbps,
+    ]);
+    const csv = [header.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `hasil_uji_batch_${lastBatchData.batch_id}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  });
+}
   });
 }
 
@@ -66,6 +188,128 @@ function addHistory(type, name, inputBytes, outputBytes) {
   });
   localStorage.setItem("rsa_file_history", JSON.stringify(history.slice(0, 50)));
   renderHistory();
+
+let lastBatchData = null;
+
+function formatShortBytes(bytes) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(2)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
+}
+
+const batchForm = document.getElementById("batch-form");
+if (batchForm) {
+  batchForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const filesInput = document.getElementById("batch-files");
+    const status = document.getElementById("status-batch");
+    const resultBox = document.getElementById("batch-result");
+    const button = batchForm.querySelector(".primary");
+
+    if (!filesInput.files.length) {
+      status.className = "status err";
+      status.textContent = "Pilih minimal 1 file untuk diuji.";
+      return;
+    }
+
+    for (const file of filesInput.files) {
+      if (file.size > 10 * 1024 * 1024) {
+        status.className = "status err";
+        status.textContent = `File "${file.name}" melebihi batas maksimum 10 MB per file.`;
+        return;
+      }
+    }
+
+    const started = Date.now();
+    const timer = setInterval(() => {
+      status.className = "status busy";
+      status.textContent = `Mengenkripsi ${filesInput.files.length} file... ${((Date.now() - started) / 1000).toFixed(1)} detik`;
+    }, 100);
+
+    button.disabled = true;
+    resultBox.hidden = true;
+    status.className = "status busy";
+    status.textContent = `Mengenkripsi ${filesInput.files.length} file... 0.0 detik`;
+
+    try {
+      const response = await fetch(batchForm.action, {
+        method: "POST",
+        body: new FormData(batchForm),
+      });
+      const payload = await response.json();
+      if (!response.ok) {
+        throw new Error(payload.error || "Gagal memproses batch.");
+      }
+
+      lastBatchData = payload;
+      const tbody = document.getElementById("batch-tbody");
+      const tfoot = document.getElementById("batch-tfoot");
+
+      tbody.innerHTML = payload.results
+        .map(
+          (row, idx) => `<tr>
+            <td>${idx + 1}</td>
+            <td><code>${escapeHtml(row.name)}</code></td>
+            <td>${escapeHtml(row.ext)}</td>
+            <td>${formatShortBytes(row.input_bytes)}</td>
+            <td>${formatShortBytes(row.output_bytes)}</td>
+            <td>+${row.overhead_bytes} B (${row.overhead_pct}%)</td>
+            <td>${row.time_ms}</td>
+            <td>${row.throughput_mbps} MB/s</td>
+          </tr>`
+        )
+        .join("");
+
+      const s = payload.summary;
+      tfoot.innerHTML = `<tr>
+        <th colspan="3">Total (${s.count} file)</th>
+        <th>${formatShortBytes(s.total_input_bytes)}</th>
+        <th>${formatShortBytes(s.total_output_bytes)}</th>
+        <th>+${s.total_output_bytes - s.total_input_bytes} B</th>
+        <th>${s.total_time_ms}</th>
+        <th>${s.avg_throughput_mbps} MB/s</th>
+      </tr>`;
+
+      document.getElementById("batch-download-zip").href = `/download-batch/${payload.batch_id}`;
+      resultBox.hidden = false;
+      status.className = "status ok";
+      status.textContent = `Selesai mengenkripsi ${s.count} file dalam ${s.total_time_ms} ms.`;
+      addHistory("Enkripsi Batch", `${s.count} file (.zip)`, s.total_input_bytes, s.total_output_bytes);
+    } catch (error) {
+      status.className = "status err";
+      status.textContent = error.message || "Terjadi kesalahan saat uji batch.";
+    } finally {
+      clearInterval(timer);
+      button.disabled = false;
+    }
+  });
+
+  document.getElementById("batch-export-csv").addEventListener("click", () => {
+    if (!lastBatchData) return;
+    const header = ["No", "Nama File", "Tipe", "Ukuran Asli (Byte)", "Ukuran Terenkripsi (Byte)", "Overhead (Byte)", "Overhead (%)", "Waktu (ms)", "Kecepatan (MB/s)"];
+    const rows = lastBatchData.results.map((r, i) => [
+      i + 1,
+      `"${r.name.replace(/"/g, '""')}"`,
+      `"${r.ext}"`,
+      r.input_bytes,
+      r.output_bytes,
+      r.overhead_bytes,
+      r.overhead_pct,
+      r.time_ms,
+      r.throughput_mbps,
+    ]);
+    const csv = [header.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `hasil_uji_batch_${lastBatchData.batch_id}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  });
+}
 }
 
 function getDownloadName(disposition) {
@@ -146,3 +390,125 @@ document.querySelectorAll("form").forEach((form) => {
 });
 
 renderHistory();
+
+let lastBatchData = null;
+
+function formatShortBytes(bytes) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(2)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
+}
+
+const batchForm = document.getElementById("batch-form");
+if (batchForm) {
+  batchForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const filesInput = document.getElementById("batch-files");
+    const status = document.getElementById("status-batch");
+    const resultBox = document.getElementById("batch-result");
+    const button = batchForm.querySelector(".primary");
+
+    if (!filesInput.files.length) {
+      status.className = "status err";
+      status.textContent = "Pilih minimal 1 file untuk diuji.";
+      return;
+    }
+
+    for (const file of filesInput.files) {
+      if (file.size > 10 * 1024 * 1024) {
+        status.className = "status err";
+        status.textContent = `File "${file.name}" melebihi batas maksimum 10 MB per file.`;
+        return;
+      }
+    }
+
+    const started = Date.now();
+    const timer = setInterval(() => {
+      status.className = "status busy";
+      status.textContent = `Mengenkripsi ${filesInput.files.length} file... ${((Date.now() - started) / 1000).toFixed(1)} detik`;
+    }, 100);
+
+    button.disabled = true;
+    resultBox.hidden = true;
+    status.className = "status busy";
+    status.textContent = `Mengenkripsi ${filesInput.files.length} file... 0.0 detik`;
+
+    try {
+      const response = await fetch(batchForm.action, {
+        method: "POST",
+        body: new FormData(batchForm),
+      });
+      const payload = await response.json();
+      if (!response.ok) {
+        throw new Error(payload.error || "Gagal memproses batch.");
+      }
+
+      lastBatchData = payload;
+      const tbody = document.getElementById("batch-tbody");
+      const tfoot = document.getElementById("batch-tfoot");
+
+      tbody.innerHTML = payload.results
+        .map(
+          (row, idx) => `<tr>
+            <td>${idx + 1}</td>
+            <td><code>${escapeHtml(row.name)}</code></td>
+            <td>${escapeHtml(row.ext)}</td>
+            <td>${formatShortBytes(row.input_bytes)}</td>
+            <td>${formatShortBytes(row.output_bytes)}</td>
+            <td>+${row.overhead_bytes} B (${row.overhead_pct}%)</td>
+            <td>${row.time_ms}</td>
+            <td>${row.throughput_mbps} MB/s</td>
+          </tr>`
+        )
+        .join("");
+
+      const s = payload.summary;
+      tfoot.innerHTML = `<tr>
+        <th colspan="3">Total (${s.count} file)</th>
+        <th>${formatShortBytes(s.total_input_bytes)}</th>
+        <th>${formatShortBytes(s.total_output_bytes)}</th>
+        <th>+${s.total_output_bytes - s.total_input_bytes} B</th>
+        <th>${s.total_time_ms}</th>
+        <th>${s.avg_throughput_mbps} MB/s</th>
+      </tr>`;
+
+      document.getElementById("batch-download-zip").href = `/download-batch/${payload.batch_id}`;
+      resultBox.hidden = false;
+      status.className = "status ok";
+      status.textContent = `Selesai mengenkripsi ${s.count} file dalam ${s.total_time_ms} ms.`;
+      addHistory("Enkripsi Batch", `${s.count} file (.zip)`, s.total_input_bytes, s.total_output_bytes);
+    } catch (error) {
+      status.className = "status err";
+      status.textContent = error.message || "Terjadi kesalahan saat uji batch.";
+    } finally {
+      clearInterval(timer);
+      button.disabled = false;
+    }
+  });
+
+  document.getElementById("batch-export-csv").addEventListener("click", () => {
+    if (!lastBatchData) return;
+    const header = ["No", "Nama File", "Tipe", "Ukuran Asli (Byte)", "Ukuran Terenkripsi (Byte)", "Overhead (Byte)", "Overhead (%)", "Waktu (ms)", "Kecepatan (MB/s)"];
+    const rows = lastBatchData.results.map((r, i) => [
+      i + 1,
+      `"${r.name.replace(/"/g, '""')}"`,
+      `"${r.ext}"`,
+      r.input_bytes,
+      r.output_bytes,
+      r.overhead_bytes,
+      r.overhead_pct,
+      r.time_ms,
+      r.throughput_mbps,
+    ]);
+    const csv = [header.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `hasil_uji_batch_${lastBatchData.batch_id}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  });
+}

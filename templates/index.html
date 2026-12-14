@@ -22,6 +22,7 @@
       <button type="button" class="tab {% if tab == 'kunci' %}active{% endif %}" data-tab="kunci">Buat kunci</button>
       <button type="button" class="tab {% if tab == 'enkripsi' %}active{% endif %}" data-tab="enkripsi">Enkripsi</button>
       <button type="button" class="tab {% if tab == 'dekripsi' %}active{% endif %}" data-tab="dekripsi">Dekripsi</button>
+      <button type="button" class="tab {% if tab == 'batch' %}active{% endif %}" data-tab="batch">Uji Batch</button>
       <button type="button" class="tab {% if tab == 'riwayat' %}active{% endif %}" data-tab="riwayat">Riwayat</button>
     </nav>
 
@@ -67,9 +68,46 @@
       </form>
     </section>
 
-    <section class="panel {% if tab == 'riwayat' %}active{% endif %}" id="riwayat">
+    <section class="panel {% if tab == 'batch' %}active{% endif %}" id="batch">
       <div class="panel-heading">
         <span class="step">04</span>
+        <div><h2>Uji enkripsi batch (banyak file)</h2><p>Pilih hingga 10+ file berbagai jenis &amp; ukuran (maks. 10 MB/file, total 100 MB) untuk penelitian performa.</p></div>
+      </div>
+      <form id="batch-form" method="post" action="encrypt-batch" enctype="multipart/form-data">
+        <div class="field"><label for="batch-files">Pilih banyak file sekaligus (semua jenis file)</label><input type="file" name="files" id="batch-files" multiple required></div>
+        <div class="field"><label for="batch-public-key">Kunci publik (.pem)</label><input type="file" name="pub" id="batch-public-key" accept=".pem" required></div>
+        <button class="primary" type="submit">Uji enkripsi batch</button>
+        <p class="status" id="status-batch"></p>
+      </form>
+      <div id="batch-result" hidden>
+        <div class="batch-actions">
+          <a id="batch-download-zip" class="primary button-link" href="#">Download Semua (.zip)</a>
+          <button type="button" id="batch-export-csv" class="secondary">Export Hasil (.csv)</button>
+        </div>
+        <div class="table-wrap">
+          <table class="batch-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Nama File</th>
+                <th>Tipe</th>
+                <th>Ukuran Asli</th>
+                <th>Terenkripsi</th>
+                <th>Overhead</th>
+                <th>Waktu (ms)</th>
+                <th>Kecepatan</th>
+              </tr>
+            </thead>
+            <tbody id="batch-tbody"></tbody>
+            <tfoot id="batch-tfoot"></tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel {% if tab == 'riwayat' %}active{% endif %}" id="riwayat">
+      <div class="panel-heading">
+        <span class="step">05</span>
         <div><h2>Riwayat</h2><p>Tersimpan hanya di browser dan dapat dihapus kapan saja.</p></div>
       </div>
       <div id="history-list"></div>
