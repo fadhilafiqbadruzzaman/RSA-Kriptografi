@@ -342,3 +342,11 @@ select:focus {
   background: #f1f5f9;
   font-weight: 700;
 }
+
+.chart-wrap {
+  margin-top: 1.25rem;
+  padding: 1rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #ffffff;
+}

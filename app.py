@@ -23,6 +23,14 @@ app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 100 * 1024 * 1024
 LOCATION = "komputer ini"
 BATCH_RESULTS = {}
+BATCH_TTL_SECONDS = 1800
+
+
+def _prune_batch_results():
+    now = time.time()
+    expired = [k for k, (ts, _) in BATCH_RESULTS.items() if now - ts > BATCH_TTL_SECONDS]
+    for k in expired:
+        BATCH_RESULTS.pop(k, None)
 
 
 def render_page(tab="kunci", error=None, status=200):
@@ -189,10 +197,11 @@ def encrypt_batch():
                     }
                 )
 
+        _prune_batch_results()
         batch_id = uuid.uuid4().hex[:12]
         if len(BATCH_RESULTS) >= 5:
             BATCH_RESULTS.pop(next(iter(BATCH_RESULTS)))
-        BATCH_RESULTS[batch_id] = archive.getvalue()
+        BATCH_RESULTS[batch_id] = (time.time(), archive.getvalue())
 
         avg_throughput = (
             (total_input / (1024 * 1024)) / (total_time_ms / 1000.0)
@@ -223,9 +232,11 @@ def encrypt_batch():
 
 @app.get("/download-batch/<batch_id>")
 def download_batch(batch_id):
-    data = BATCH_RESULTS.get(batch_id)
-    if data is None:
+    _prune_batch_results()
+    entry = BATCH_RESULTS.get(batch_id)
+    if entry is None:
         return render_page("batch", "Hasil batch sudah kedaluwarsa atau tidak ditemukan.", 404)
+    _, data = entry
     return send_download(data, f"hasil_uji_batch_{batch_id}.zip", "application/zip")
 
 

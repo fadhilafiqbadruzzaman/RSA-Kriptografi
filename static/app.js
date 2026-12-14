@@ -49,6 +49,46 @@ function renderHistory() {
     renderHistory();
 
 let lastBatchData = null;
+let batchChartInstance = null;
+
+function renderBatchChart(results) {
+  const canvas = document.getElementById("batch-chart");
+  if (!canvas || typeof Chart === "undefined") return;
+
+  if (batchChartInstance) {
+    batchChartInstance.destroy();
+  }
+
+  const labels = results.map((r) => `${r.name} (${(r.input_bytes / 1024).toFixed(1)} KB)`);
+  const times = results.map((r) => r.time_ms);
+
+  batchChartInstance = new Chart(canvas, {
+    type: "bar",
+    data: {
+      labels,
+      datasets: [
+        {
+          label: "Waktu Enkripsi (ms)",
+          data: times,
+          backgroundColor: "rgba(37, 99, 235, 0.7)",
+          borderColor: "rgb(37, 99, 235)",
+          borderWidth: 1,
+          borderRadius: 6,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { display: true },
+        title: { display: true, text: "Grafik Ukuran File vs Waktu Enkripsi (ms)" },
+      },
+      scales: {
+        y: { beginAtZero: true, title: { display: true, text: "Waktu (ms)" } },
+      },
+    },
+  });
+}
 
 function formatShortBytes(bytes) {
   if (bytes < 1024) return `${bytes} B`;
@@ -58,6 +98,23 @@ function formatShortBytes(bytes) {
 
 const batchForm = document.getElementById("batch-form");
 if (batchForm) {
+  const batchFilesInput = document.getElementById("batch-files");
+  const batchStatus = document.getElementById("status-batch");
+  if (batchFilesInput && batchStatus) {
+    batchFilesInput.addEventListener("change", () => {
+      const files = Array.from(batchFilesInput.files);
+      if (!files.length) {
+        batchStatus.className = "status";
+        batchStatus.textContent = "";
+        return;
+      }
+      const totalBytes = files.reduce((sum, f) => sum + f.size, 0);
+      const totalMb = (totalBytes / (1024 * 1024)).toFixed(2);
+      batchStatus.className = totalBytes > 100 * 1024 * 1024 ? "status err" : "status";
+      batchStatus.textContent = `${files.length} file dipilih — Total: ${totalMb} MB / 100 MB`;
+    });
+  }
+
   batchForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const filesInput = document.getElementById("batch-files");
@@ -130,6 +187,7 @@ if (batchForm) {
       </tr>`;
 
       document.getElementById("batch-download-zip").href = `/download-batch/${payload.batch_id}`;
+      renderBatchChart(payload.results);
       resultBox.hidden = false;
       status.className = "status ok";
       status.textContent = `Selesai mengenkripsi ${s.count} file dalam ${s.total_time_ms} ms.`;
@@ -190,6 +248,46 @@ function addHistory(type, name, inputBytes, outputBytes) {
   renderHistory();
 
 let lastBatchData = null;
+let batchChartInstance = null;
+
+function renderBatchChart(results) {
+  const canvas = document.getElementById("batch-chart");
+  if (!canvas || typeof Chart === "undefined") return;
+
+  if (batchChartInstance) {
+    batchChartInstance.destroy();
+  }
+
+  const labels = results.map((r) => `${r.name} (${(r.input_bytes / 1024).toFixed(1)} KB)`);
+  const times = results.map((r) => r.time_ms);
+
+  batchChartInstance = new Chart(canvas, {
+    type: "bar",
+    data: {
+      labels,
+      datasets: [
+        {
+          label: "Waktu Enkripsi (ms)",
+          data: times,
+          backgroundColor: "rgba(37, 99, 235, 0.7)",
+          borderColor: "rgb(37, 99, 235)",
+          borderWidth: 1,
+          borderRadius: 6,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { display: true },
+        title: { display: true, text: "Grafik Ukuran File vs Waktu Enkripsi (ms)" },
+      },
+      scales: {
+        y: { beginAtZero: true, title: { display: true, text: "Waktu (ms)" } },
+      },
+    },
+  });
+}
 
 function formatShortBytes(bytes) {
   if (bytes < 1024) return `${bytes} B`;
@@ -199,6 +297,23 @@ function formatShortBytes(bytes) {
 
 const batchForm = document.getElementById("batch-form");
 if (batchForm) {
+  const batchFilesInput = document.getElementById("batch-files");
+  const batchStatus = document.getElementById("status-batch");
+  if (batchFilesInput && batchStatus) {
+    batchFilesInput.addEventListener("change", () => {
+      const files = Array.from(batchFilesInput.files);
+      if (!files.length) {
+        batchStatus.className = "status";
+        batchStatus.textContent = "";
+        return;
+      }
+      const totalBytes = files.reduce((sum, f) => sum + f.size, 0);
+      const totalMb = (totalBytes / (1024 * 1024)).toFixed(2);
+      batchStatus.className = totalBytes > 100 * 1024 * 1024 ? "status err" : "status";
+      batchStatus.textContent = `${files.length} file dipilih — Total: ${totalMb} MB / 100 MB`;
+    });
+  }
+
   batchForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const filesInput = document.getElementById("batch-files");
@@ -271,6 +386,7 @@ if (batchForm) {
       </tr>`;
 
       document.getElementById("batch-download-zip").href = `/download-batch/${payload.batch_id}`;
+      renderBatchChart(payload.results);
       resultBox.hidden = false;
       status.className = "status ok";
       status.textContent = `Selesai mengenkripsi ${s.count} file dalam ${s.total_time_ms} ms.`;
@@ -392,6 +508,46 @@ document.querySelectorAll("form").forEach((form) => {
 renderHistory();
 
 let lastBatchData = null;
+let batchChartInstance = null;
+
+function renderBatchChart(results) {
+  const canvas = document.getElementById("batch-chart");
+  if (!canvas || typeof Chart === "undefined") return;
+
+  if (batchChartInstance) {
+    batchChartInstance.destroy();
+  }
+
+  const labels = results.map((r) => `${r.name} (${(r.input_bytes / 1024).toFixed(1)} KB)`);
+  const times = results.map((r) => r.time_ms);
+
+  batchChartInstance = new Chart(canvas, {
+    type: "bar",
+    data: {
+      labels,
+      datasets: [
+        {
+          label: "Waktu Enkripsi (ms)",
+          data: times,
+          backgroundColor: "rgba(37, 99, 235, 0.7)",
+          borderColor: "rgb(37, 99, 235)",
+          borderWidth: 1,
+          borderRadius: 6,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { display: true },
+        title: { display: true, text: "Grafik Ukuran File vs Waktu Enkripsi (ms)" },
+      },
+      scales: {
+        y: { beginAtZero: true, title: { display: true, text: "Waktu (ms)" } },
+      },
+    },
+  });
+}
 
 function formatShortBytes(bytes) {
   if (bytes < 1024) return `${bytes} B`;
@@ -401,6 +557,23 @@ function formatShortBytes(bytes) {
 
 const batchForm = document.getElementById("batch-form");
 if (batchForm) {
+  const batchFilesInput = document.getElementById("batch-files");
+  const batchStatus = document.getElementById("status-batch");
+  if (batchFilesInput && batchStatus) {
+    batchFilesInput.addEventListener("change", () => {
+      const files = Array.from(batchFilesInput.files);
+      if (!files.length) {
+        batchStatus.className = "status";
+        batchStatus.textContent = "";
+        return;
+      }
+      const totalBytes = files.reduce((sum, f) => sum + f.size, 0);
+      const totalMb = (totalBytes / (1024 * 1024)).toFixed(2);
+      batchStatus.className = totalBytes > 100 * 1024 * 1024 ? "status err" : "status";
+      batchStatus.textContent = `${files.length} file dipilih — Total: ${totalMb} MB / 100 MB`;
+    });
+  }
+
   batchForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const filesInput = document.getElementById("batch-files");
@@ -473,6 +646,7 @@ if (batchForm) {
       </tr>`;
 
       document.getElementById("batch-download-zip").href = `/download-batch/${payload.batch_id}`;
+      renderBatchChart(payload.results);
       resultBox.hidden = false;
       status.className = "status ok";
       status.textContent = `Selesai mengenkripsi ${s.count} file dalam ${s.total_time_ms} ms.`;
